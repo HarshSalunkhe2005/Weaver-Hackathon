@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@brightdata/cli": "^0.3.5",
-    "cheerio": "^1.2.0",
     "next": "^16.3.8",
+    "parse5": "^8.1.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "undici": "^8.11.2",
@@ -30,12 +30,5 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.3"
-  },
-  "overrides": {
-    "cheerio": {
-      "parse5": "^8.1.1",
-      "parse5-htmlparser2-tree-adapter": "^8.0.2",
-      "parse5-parser-stream": "^8.1.1"
-    }
   }
 }

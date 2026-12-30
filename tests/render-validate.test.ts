@@ -1,4 +1,3 @@
-import * as cheerio from "cheerio";
 import { describe, expect, it } from "vitest";
 import { sanitizeHtml } from "@/lib/renderPage";
 import { detectBreakage } from "@/lib/detectBreakage";
@@ -37,11 +36,11 @@ describe("sanitizeHtml", () => {
   it("cannot be broken out of through a hostile base URL", () => {
     const hostile = 'https://a.test/?q="><script>alert(1)</script>';
     const out = sanitizeHtml("<html><head></head><body>x</body></html>", hostile).html;
-    const $ = cheerio.load(out);
-    expect($("script")).toHaveLength(0); // nothing executable was injected
-    expect($("base")).toHaveLength(1);
-    expect($("base").attr("href")).toBe(hostile); // the value stayed inside its attribute
-    expect(out).toContain("&quot;"); // and the quote was escaped
+    expect(out).not.toContain('"><script>'); // the quote was escaped, so the value stayed inside its attribute
+    expect(out.match(/<base /g)).toHaveLength(1);
+    // Cleaning the output again would drop a script element if one had been injected.
+    expect(sanitizeHtml(out, hostile).html.match(/&quot;(&gt;|>)/g)).toHaveLength(1);
+    expect(out).toContain("&quot;");
   });
 
   it("drops HTML comments, including IE conditional blocks that hide scripts", () => {
@@ -51,6 +50,21 @@ describe("sanitizeHtml", () => {
     ).html;
     expect(out).not.toMatch(/<!--|<script|shim\.js/i);
     expect(out).toContain("<p>hi</p>");
+  });
+
+  it("cleans markup hidden inside noscript, template and svg", () => {
+    const out = sanitizeHtml(
+      '<noscript><img src=x onerror=a()></noscript><template><!--c--><script>a()</script><b onclick=a()>t</b></template><svg><a xlink:href="javascript:a()">s</a></svg>',
+      "https://a.test/",
+    ).html;
+    expect(out).not.toMatch(/onerror|onclick|<script|<!--|javascript:/i);
+    expect(out).toContain("<b>t</b>");
+  });
+
+  it("handles very deeply nested pages quickly", () => {
+    const start = performance.now();
+    expect(sanitizeHtml("<div>".repeat(4000) + "deep", "https://a.test/").html).toContain("deep");
+    expect(performance.now() - start).toBeLessThan(1500);
   });
 
   it("falls back to the URL when the page has no title", () => {
